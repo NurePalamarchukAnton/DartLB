@@ -1,0 +1,18 @@
+# Суворіше за шаблон `dart create` (лише include recommended).
+# Додаткові правила закривають вимоги ЛР4: документація публічного API,
+# стабільні локальні змінні та коректна робота з Future.
+include: package:lints/recommended.yaml
+
+linter:
+  rules:
+    public_member_api_docs: true
+    prefer_final_locals: true
+    prefer_final_in_for_each: true
+    prefer_const_constructors: true
+    prefer_const_declarations: true
+    prefer_const_literals_to_create_immutables: true
+    unnecessary_lambdas: true
+    use_super_parameters: true
+    directives_ordering: true
+    unawaited_futures: true
+    discarded_futures: true
