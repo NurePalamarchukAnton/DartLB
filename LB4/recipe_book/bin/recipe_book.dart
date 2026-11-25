@@ -1,5 +1,7 @@
-﻿import 'package:recipe_book/recipe_book.dart';
+import 'dart:io';
 
-void main() {
-  print('Записів у вибірці: ${rawRecipeLines.length}');
+import 'package:recipe_book/recipe_book.dart';
+
+Future<void> main(List<String> arguments) async {
+  exitCode = await runCli(arguments);
 }
