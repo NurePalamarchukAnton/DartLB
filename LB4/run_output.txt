@@ -1,0 +1,9 @@
+=== dart run recipe_book seed ===
+Збережено 15 у D:\Knure\DartLB\LB4\recipe_book\data\recipes.json
+Потоково прочитано рядків дампу: 15
+
+=== dart run recipe_book list --cuisine Ukrainian --limit 5 ===
+Borscht | Ukrainian | 90 хв | medium
+
+=== dart run recipe_book fetch --query Arrabiata --limit 2 ===
+Додано 1 записів з TheMealDB

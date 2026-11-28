@@ -1,0 +1,19 @@
+=== GET /items?cuisine=Ukrainian ===
+HTTP 200
+[{"title":"Borscht","cuisine":"Ukrainian","cookMinutes":90,"difficulty":"medium","ingredients":[{"name":"beet","amount":2.0},{"name":"potato","amount":3.0},{"name":"cabbage","amount":0.5},{"name":"sour cream","amount":1.0}]}]
+
+=== GET /items/Borscht#Ukrainian ===
+HTTP 200
+{"title":"Borscht","cuisine":"Ukrainian","cookMinutes":90,"difficulty":"medium","ingredients":[{"name":"beet","amount":2.0},{"name":"potato","amount":3.0},{"name":"cabbage","amount":0.5},{"name":"sour cream","amount":1.0}]}
+
+=== GET /items/missing ===
+HTTP 404
+{"error":"not found"}
+
+=== POST /items [] ===
+HTTP 400
+{"error":"body must be object"}
+
+=== POST /items Syrnyky ===
+HTTP 201
+{"title":"Syrnyky","cuisine":"Ukrainian","cookMinutes":25,"difficulty":"easy","ingredients":[{"name":"tvorog","amount":400.0}]}

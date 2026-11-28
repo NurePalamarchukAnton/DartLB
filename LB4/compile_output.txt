@@ -1,0 +1,5 @@
+Generated: d:\knure\dartlb\lb4\recipe_book\build\recipe_book.exe
+
+dart run recipe_book --help: 1577 мс
+build\recipe_book.exe --help: 600 мс
+розмір exe: 7212032 байт

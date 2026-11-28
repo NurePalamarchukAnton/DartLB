@@ -1,0 +1,22 @@
+00:00 +0: loading test\recipe_book_test.dart
+00:00 +0: test\recipe_book_test.dart: серіалізація toJson/fromJson
+00:00 +1: test\recipe_book_test.dart: серіалізація Ingredient рівний за назвою і кількістю
+00:00 +2: test\recipe_book_test.dart: кеш рецепта однаковий вміст повертає той самий екземпляр
+00:00 +3: test\recipe_book_test.dart: кеш рецепта той самий id і інший час не повертають перший рецепт
+00:00 +4: test\recipe_book_test.dart: сховище RecipeStore save/load
+00:00 +5: test\recipe_book_test.dart: сховище Repository findById
+00:00 +6: test\recipe_book_test.dart: CLI команди list/fetch/seed
+00:00 +7: test\recipe_book_test.dart: CLI seed створює JSON
+Збережено 15 у C:\Users\anton\AppData\Local\Temp\recipes_cli_a5386d18\data\recipes.json
+Потоково прочитано рядків дампу: 15
+00:00 +8: test\recipe_book_test.dart: MealDB клієнт успішна відповідь
+00:00 +9: test\recipe_book_test.dart: MealDB клієнт не 2xx
+00:00 +10: test\recipe_book_test.dart: HTTP-сервіс GET /items
+GET /items -> 200 (6 мс)
+00:00 +11: test\recipe_book_test.dart: HTTP-сервіс GET /items/<id> 404
+GET /items/missing -> 404 (1 мс)
+00:00 +12: test\recipe_book_test.dart: HTTP-сервіс POST bad body 400
+POST /items -> 400 (2 мс)
+00:00 +13: test\recipe_book_test.dart: HTTP-сервіс POST create 201
+POST /items -> 201 (0 мс)
+00:00 +14: All tests passed!
