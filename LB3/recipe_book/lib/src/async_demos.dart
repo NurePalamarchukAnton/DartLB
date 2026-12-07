@@ -6,6 +6,9 @@ import 'heavy_compute.dart';
 import 'ingredient.dart';
 import 'recipe.dart';
 
+/// Верхня межа для демонстрації Isolate.run (важке CPU-обчислення).
+const int isolatePrimeLimit = 2000000;
+
 /// Демонстрація «забутого await».
 Future<void> demoForgottenAwait(AsyncRecipeRepository<Recipe> repo) async {
   print('--- забутий await ---');
@@ -65,22 +68,37 @@ Future<void> demoParallelErrors() async {
   }
 }
 
-/// try/catch без await.
+/// try/catch без await; помилку ловить runZonedGuarded.
 Future<void> demoUncaughtAsync() async {
   print('--- неспіймана async-помилка ---');
-  try {
-    unawaited(
-      Future<void>.delayed(const Duration(milliseconds: 10), () {
-        throw StateError('пізня помилка');
-      }).catchError((Object error) {
-        print('спіймано через catchError: $error');
-      }),
-    );
-    print('try/catch навколо виклику без await завершився одразу');
-  } on Object catch (error) {
-    print('несподівано спіймано в try: $error');
-  }
-  await Future<void>.delayed(const Duration(milliseconds: 50));
+  final done = Completer<void>();
+
+  runZonedGuarded(
+    () {
+      try {
+        unawaited(
+          Future<void>.delayed(const Duration(milliseconds: 10), () {
+            throw StateError('пізня помилка');
+          }),
+        );
+        print('try/catch навколо виклику без await завершився одразу');
+      } on Object catch (error) {
+        print('несподівано спіймано в try: $error');
+      }
+      unawaited(
+        Future<void>.delayed(const Duration(milliseconds: 50), () {
+          if (!done.isCompleted) {
+            done.complete();
+          }
+        }),
+      );
+    },
+    (Object error, StackTrace stack) {
+      print('runZonedGuarded спіймав: $error');
+    },
+  );
+
+  await done.future;
 }
 
 /// Лінивість async*.
@@ -93,46 +111,65 @@ Future<void> demoAsyncStar(AsyncRecipeRepository<Recipe> repo) async {
   }
 }
 
-/// StreamController.
+/// StreamController: listen (cancelOnError: false) і порівняння з await for.
 Future<void> demoController() async {
   print('--- StreamController ---');
-  final controller = StreamController<CatalogEvent>();
-  controller.add(RecipeAdded(_sample()));
-  controller.add(RecipeUpdated(_sample()));
-  controller.add(RecipeRemoved('x'));
+  final listenController = StreamController<CatalogEvent>();
+  listenController.add(RecipeAdded(_sample()));
+  listenController.add(RecipeUpdated(_sample()));
+  listenController.add(RecipeRemoved('x'));
 
-  final subscription = controller.stream.listen(
+  final subscription = listenController.stream.listen(
     (event) => print('listen: ${event.label}'),
     onError: (Object error) => print('listen error: $error'),
     cancelOnError: false,
   );
 
   await Future<void>.delayed(const Duration(milliseconds: 20));
-  controller.addError(StateError('помилка в потоці'));
-  controller.add(RecipeRemoved('after-error'));
+  listenController.addError(StateError('помилка в потоці'));
+  listenController.add(RecipeRemoved('after-error'));
   await Future<void>.delayed(const Duration(milliseconds: 20));
   await subscription.cancel();
-  await controller.close();
-  print('підписку скасовано');
+  await listenController.close();
+  print('listen з cancelOnError: false продовжив після помилки');
+
+  print('--- await for після помилки ---');
+  final awaitController = StreamController<CatalogEvent>();
+  awaitController.add(RecipeAdded(_sample()));
+  awaitController.addError(StateError('помилка в потоці'));
+  awaitController.add(RecipeRemoved('after-error'));
+  unawaited(awaitController.close());
+
+  try {
+    await for (final event in awaitController.stream) {
+      print('await for: ${event.label}');
+    }
+  } on Object catch (error) {
+    print('await for зупинився на помилці: $error');
+  }
 }
 
 /// Single vs broadcast.
 Future<void> demoBroadcast() async {
   print('--- single vs broadcast ---');
   final single = StreamController<int>();
-  single.stream.listen((_) {});
+  final singleSub = single.stream.listen((_) {});
   try {
-    single.stream.listen((_) {});
+    final rejected = single.stream.listen((_) {});
+    await rejected.cancel();
   } on Object catch (error) {
     print('повторна підписка single: $error');
   }
+  await singleSub.cancel();
   await single.close();
 
   final broadcast = StreamController<int>.broadcast();
-  broadcast.stream.listen((value) => print('b1:$value'));
-  broadcast.stream.listen((value) => print('b2:$value'));
+  final first = broadcast.stream.listen((value) => print('b1:$value'));
+  final second = broadcast.stream.listen((value) => print('b2:$value'));
   broadcast.add(1);
   await Future<void>.delayed(Duration.zero);
+  await first.cancel();
+  await second.cancel();
   await broadcast.close();
 }
 
@@ -152,10 +189,9 @@ Future<void> demoStreamPipeline(AsyncRecipeRepository<Recipe> repo) async {
 Future<void> demoIsolate() async {
   print('--- Isolate.run ---');
   sharedCounter = 0;
-  const limit = 250000;
 
   final localWatch = Stopwatch()..start();
-  final local = countPrimes(limit);
+  final local = countPrimes(isolatePrimeLimit);
   localWatch.stop();
   print(
     'головний ізолят: $local за ${localWatch.elapsedMilliseconds} мс, '
@@ -164,7 +200,7 @@ Future<void> demoIsolate() async {
 
   final before = sharedCounter;
   final isoWatch = Stopwatch()..start();
-  final remote = await countPrimesInIsolate(limit);
+  final remote = await countPrimesInIsolate(isolatePrimeLimit);
   isoWatch.stop();
   print(
     'Isolate.run: $remote за ${isoWatch.elapsedMilliseconds} мс, '

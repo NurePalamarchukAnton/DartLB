@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'identifiable.dart';
 import 'recipe.dart';
 
@@ -6,6 +8,7 @@ class AsyncRecipeRepository<T extends Identifiable> {
   AsyncRecipeRepository({
     this.loadDelay = const Duration(milliseconds: 300),
     this.watchDelay = const Duration(milliseconds: 100),
+    this.failSave = false,
   });
 
   /// Затримка операцій save/load/delete.
@@ -14,12 +17,27 @@ class AsyncRecipeRepository<T extends Identifiable> {
   /// Інтервал між подіями [watchAll].
   final Duration watchDelay;
 
+  /// Якщо `true`, [save] кидає [StateError] (для демо помилки сховища).
+  final bool failSave;
+
   final Map<String, T> _items = {};
+  final StreamController<CatalogEvent> _events =
+      StreamController<CatalogEvent>.broadcast();
+
+  /// Потік подій каталогу (додавання / оновлення / видалення).
+  Stream<CatalogEvent> get events => _events.stream;
 
   /// Зберігає сутність.
   Future<T> save(T item) async {
     await Future<void>.delayed(loadDelay);
+    if (failSave) {
+      throw StateError('сховище недоступне');
+    }
+    final isNew = !_items.containsKey(item.id);
     _items[item.id] = item;
+    if (item is Recipe) {
+      _events.add(isNew ? RecipeAdded(item) : RecipeUpdated(item));
+    }
     return item;
   }
 
@@ -32,7 +50,11 @@ class AsyncRecipeRepository<T extends Identifiable> {
   /// Видаляє за [id].
   Future<bool> delete(String id) async {
     await Future<void>.delayed(loadDelay);
-    return _items.remove(id) != null;
+    final removed = _items.remove(id) != null;
+    if (removed) {
+      _events.add(RecipeRemoved(id));
+    }
+    return removed;
   }
 
   /// Синхронний доступ для демо.
@@ -53,6 +75,9 @@ class AsyncRecipeRepository<T extends Identifiable> {
       yield item;
     }
   }
+
+  /// Закриває контролер подій.
+  Future<void> dispose() => _events.close();
 }
 
 /// Подія каталогу рецептів.
