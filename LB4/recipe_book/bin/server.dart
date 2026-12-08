@@ -6,8 +6,18 @@ import 'package:shelf/shelf_io.dart' as shelf_io;
 Future<void> main(List<String> arguments) async {
   final repo = Repository<Recipe>();
   final store = RecipeStore(Directory.current.path);
-  for (final recipe in await store.load()) {
-    repo.add(recipe);
+  try {
+    for (final recipe in await store.load()) {
+      repo.add(recipe);
+    }
+  } on FormatException catch (error) {
+    stderr.writeln('дані: $error');
+    exitCode = 1;
+    return;
+  } on FileSystemException catch (error) {
+    stderr.writeln('файл: $error');
+    exitCode = 1;
+    return;
   }
 
   final handler = buildServiceHandler(repo);

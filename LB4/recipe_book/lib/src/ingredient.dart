@@ -24,10 +24,16 @@ final class Ingredient(
   Map<String, Object?> toJson() => {'name': name, 'amount': amount};
 
   /// Створення з JSON.
+  ///
+  /// Невдале приведення типу (`TypeError`) стає [FormatException].
   static Ingredient fromJson(Map<String, Object?> json) {
-    return Ingredient(
-      json['name'] as String,
-      (json['amount'] as num).toDouble(),
-    );
+    try {
+      return Ingredient(
+        json['name'] as String,
+        (json['amount'] as num).toDouble(),
+      );
+    } on TypeError catch (error) {
+      throw FormatException('некоректний JSON інгредієнта: $error');
+    }
   }
 }

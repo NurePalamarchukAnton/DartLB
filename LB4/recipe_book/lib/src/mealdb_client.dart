@@ -6,6 +6,7 @@ import 'package:http/http.dart' as http;
 import 'difficulty.dart';
 import 'ingredient.dart';
 import 'recipe.dart';
+import 'recipe_json.dart';
 
 /// Клієнт відкритого TheMealDB API (без ключа).
 class MealDbClient {
@@ -51,14 +52,13 @@ class MealDbClient {
       if (meals is! List) {
         throw const FormatException('поле meals має бути масивом');
       }
-      return [
-        for (final item in meals)
-          _mapMeal(Map<String, Object?>.from(item as Map)),
-      ];
+      return [for (final item in meals) _mapMeal(jsonObject(item, 'meal'))];
     } on SocketException catch (error) {
       throw NetworkException('немає з’єднання: $error');
     } on http.ClientException catch (error) {
       throw NetworkException('помилка клієнта: $error');
+    } on TypeError catch (error) {
+      throw FormatException('некоректне тіло відповіді: $error');
     } finally {
       if (_ownsClient) {
         client.close();

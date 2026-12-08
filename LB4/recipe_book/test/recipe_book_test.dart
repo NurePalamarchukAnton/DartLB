@@ -19,6 +19,19 @@ void main() {
       expect(RecipeJson.fromJson(recipe.toJson()), recipe);
     });
 
+    test('fromJson перетворює TypeError на FormatException', () {
+      expect(
+        () => RecipeJson.fromJson({
+          'title': 1,
+          'cuisine': 'Ukrainian',
+          'cookMinutes': 90,
+          'difficulty': 'medium',
+          'ingredients': <Object?>[],
+        }),
+        throwsA(isA<FormatException>()),
+      );
+    });
+
     test('Ingredient рівний за назвою і кількістю', () {
       expect(Ingredient('beet', 2), Ingredient('beet', 2));
       expect(Ingredient('beet', 2).hashCode, Ingredient('beet', 2).hashCode);
@@ -80,6 +93,18 @@ void main() {
       await dir.delete(recursive: true);
     });
 
+    test(
+      'RecipeStore load кидає FormatException на пошкоджений JSON',
+      () async {
+        final dir = await Directory.systemTemp.createTemp('recipes_bad_');
+        addTearDown(() => dir.delete(recursive: true));
+        final store = RecipeStore(dir.path);
+        await Directory('${dir.path}/data').create(recursive: true);
+        await File(store.dataPath).writeAsString('[1, 2, 3]');
+        await expectLater(store.load(), throwsA(isA<FormatException>()));
+      },
+    );
+
     test('Repository findById', () {
       final repo = Repository<Recipe>();
       final recipe = Recipe.fromCsv(
@@ -103,6 +128,16 @@ void main() {
       final code = await runCli(['seed'], store: RecipeStore(dir.path));
       expect(code, 0);
       expect(File('${dir.path}/data/recipes.json').existsSync(), isTrue);
+      await dir.delete(recursive: true);
+    });
+
+    test('list повертає 1 на пошкоджений JSON', () async {
+      final dir = await Directory.systemTemp.createTemp('recipes_cli_bad_');
+      final store = RecipeStore(dir.path);
+      await Directory('${dir.path}/data').create(recursive: true);
+      await File(store.dataPath).writeAsString('{"broken": true}');
+      final code = await runCli(['list'], store: store);
+      expect(code, 1);
       await dir.delete(recursive: true);
     });
   });
@@ -139,6 +174,21 @@ void main() {
         client: MockClient((request) async => http.Response('nope', 500)),
       );
       expect(() => client.searchMeals('x'), throwsA(isA<HttpException>()));
+    });
+
+    test('елемент meals не об’єкт дає FormatException', () async {
+      final client = MealDbClient(
+        client: MockClient((request) async {
+          return http.Response(
+            jsonEncode({
+              'meals': [1, 2],
+            }),
+            200,
+            headers: {'content-type': 'application/json'},
+          );
+        }),
+      );
+      expect(() => client.searchMeals('x'), throwsA(isA<FormatException>()));
     });
   });
 

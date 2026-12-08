@@ -112,17 +112,25 @@ Future<int> _list(
   required String? cuisine,
   required int limit,
 }) async {
-  var recipes = await store.load();
-  if (cuisine != null) {
-    recipes = recipes.where((r) => r.cuisine == cuisine).toList();
+  try {
+    var recipes = await store.load();
+    if (cuisine != null) {
+      recipes = recipes.where((r) => r.cuisine == cuisine).toList();
+    }
+    for (final recipe in recipes.take(limit)) {
+      stdout.writeln(
+        '${recipe.title} | ${recipe.cuisine} | '
+        '${recipe.cookMinutes} хв | ${recipe.difficulty.label}',
+      );
+    }
+    return 0;
+  } on FormatException catch (error) {
+    stderr.writeln('дані: $error');
+    return 1;
+  } on FileSystemException catch (error) {
+    stderr.writeln('файл: $error');
+    return 1;
   }
-  for (final recipe in recipes.take(limit)) {
-    stdout.writeln(
-      '${recipe.title} | ${recipe.cuisine} | '
-      '${recipe.cookMinutes} хв | ${recipe.difficulty.label}',
-    );
-  }
-  return 0;
 }
 
 Future<int> _fetch(
@@ -146,6 +154,9 @@ Future<int> _fetch(
     return 1;
   } on FormatException catch (error) {
     stderr.writeln('формат: $error');
+    return 1;
+  } on FileSystemException catch (error) {
+    stderr.writeln('файл: $error');
     return 1;
   }
 }

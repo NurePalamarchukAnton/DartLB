@@ -14,17 +14,36 @@ extension RecipeJson on Recipe {
   };
 
   /// Створення з JSON з явними приведеннями.
+  ///
+  /// Невдале приведення типу (`TypeError`) перетворюється на
+  /// [FormatException], щоб викликач міг обробити пошкоджені дані так само,
+  /// як і інші помилки формату.
   static Recipe fromJson(Map<String, Object?> json) {
-    final rawIngredients = json['ingredients'] as List;
-    return Recipe(
-      json['title'] as String,
-      json['cuisine'] as String,
-      (json['cookMinutes'] as num).toInt(),
-      Difficulty.fromLabel(json['difficulty'] as String),
-      [
-        for (final item in rawIngredients)
-          Ingredient.fromJson(Map<String, Object?>.from(item as Map)),
-      ],
-    );
+    try {
+      final rawIngredients = json['ingredients'];
+      if (rawIngredients is! List) {
+        throw const FormatException('ingredients має бути масивом');
+      }
+      return Recipe(
+        json['title'] as String,
+        json['cuisine'] as String,
+        (json['cookMinutes'] as num).toInt(),
+        Difficulty.fromLabel(json['difficulty'] as String),
+        [
+          for (final item in rawIngredients)
+            Ingredient.fromJson(jsonObject(item, 'інгредієнт')),
+        ],
+      );
+    } on TypeError catch (error) {
+      throw FormatException('некоректний JSON рецепта: $error');
+    }
   }
+}
+
+/// Перевіряє, що [value] — JSON-об’єкт, інакше кидає [FormatException].
+Map<String, Object?> jsonObject(Object? value, String label) {
+  if (value is! Map) {
+    throw FormatException('$label має бути об’єктом');
+  }
+  return Map<String, Object?>.from(value);
 }

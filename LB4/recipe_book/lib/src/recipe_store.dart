@@ -31,8 +31,7 @@ class RecipeStore {
       throw const FormatException('корінь JSON має бути масивом');
     }
     return [
-      for (final item in raw)
-        RecipeJson.fromJson(Map<String, Object?>.from(item as Map)),
+      for (final item in raw) RecipeJson.fromJson(jsonObject(item, 'елемент')),
     ];
   }
 
